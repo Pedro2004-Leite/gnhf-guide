@@ -1,62 +1,49 @@
-# 📻 GNHF — Good Night, Have Fun
+# 📻 GNHF — O Meu Guia Rápido
 
-**A rádio que trabalha por ti enquanto dormes, almoças, ou vives a vida.**
-
-O GNHF é um orquestrador de agentes de código. Dás-lhe um objetivo e uma condição de paragem.
-Ele lança o Claude Code (ou outro agente), o agente trabalha, faz commits, e quando termina... o GNHF lança-o **outra vez**.
-Este ciclo repete-se até o objetivo estar cumprido ou o número máximo de iterações ser atingido.
+O GNHF lança o Claude Code (via DeepSeek) repetidamente até atingir um objetivo.
+Enquanto ele trabalha, eu durmo, almoço, ou vou viver a vida.
 
 ```
-TU  →  📼 "Corrige os bugs e para quando os testes passarem"
-           ↓
-       📻 GNHF lança o agente
-           ↓
-       🤖 Agente trabalha (edita código, corre testes, faz commits)
-           ↓
-       📻 GNHF verifica: "Os testes já passam?"
-           ↓
-       ❌ Não → Lança o agente OUTRA VEZ
-       ✅ Sim → 🎉 PARA! Missão cumprida!
+Eu → "Corrige os bugs e para quando os testes passarem"
+        ↓
+    📻 GNHF lança o agente
+        ↓
+    🤖 Trabalha, faz commits, corre testes
+        ↓
+    📻 Já cumpre a stop condition?
+        ↓
+    ❌ Não → Lança outra vez
+    ✅ Sim → 🎉 Para!
 ```
 
 ---
 
-## 🧠 Como funciona por dentro
+## ⚙️ O Meu Setup
 
-O GNHF é um programa Node.js que faz um **loop com verificação**:
+| Peça | O que tenho |
+|------|-------------|
+| Agente | `claude` |
+| Modelo | DeepSeek V4 Pro (via `claude-deepseek` wrapper + proxy na porta 3210) |
+| Branch principal local | `master` |
+| Branch principal no GitHub | `main` (mas eu faço `git push origin master`) |
+| Config GNHF | `~/.gnhf/config.yml` |
+| DeepSeek proxy | `systemctl --user status deepseek-proxy.service` (porta 3210) |
 
-```
-Loop:
-  1. Lança o agente de coding com o teu prompt
-  2. O agente faz o seu trabalho (edita ficheiros, corre testes, faz commits)
-  3. O agente termina a iteração
-  4. GNHF verifica a "stop condition" (condição de paragem)
-  5. Se NÃO está cumprida → volta ao passo 1
-  6. Se ESTÁ cumprida → acaba!
-```
-
-**O GNHF nunca trabalha diretamente na tua branch.**
-Cria sempre uma branch nova (`gnhf/...`) e faz commits lá.
-A tua branch original fica intocada.
+**O GNHF nunca mexe no meu `master`.**
+Cria sempre uma branch `gnhf/...` e trabalha lá.
+Se não gostar do resultado, apago a branch e o `master` fica como estava.
 
 ---
 
-## 📂 Pré-requisitos
-
-Antes de lançar o GNHF, a tua pasta precisa de estar em ordem:
+## 📂 Antes de Lançar (SEMPRE)
 
 ```bash
-# 1. Confirmar que é um repositório Git
-git status
-
-# 2. Confirmar que está tudo limpo (sem alterações por commitar)
-git status --short
-
-# 3. Confirmar que estás na branch principal
-git branch --show-current
+git status --short              # Tudo limpo? Sem ficheiros vermelhos?
+git branch --show-current       # Estou no master? (ou onde quero estar?)
+git log --oneline -5            # Último estado conhecido
 ```
 
-Se o `git status` mostrar ficheiros modificados por commitar, faz commit ou stash primeiro.
+Se houver ficheiros por commitar: `git add -A && git commit -m "wip"` ou `git stash`.
 
 ---
 
@@ -65,13 +52,13 @@ Se o `git status` mostrar ficheiros modificados por commitar, faz commit ou stas
 ```bash
 gnhf \
   --agent claude \
-  --max-iterations <N> \
+  --max-iterations 5 \
   --stop-when "<condição>" \
   --prevent-sleep on \
-  "<o teu objetivo>"
+  "<o meu objetivo>"
 ```
 
-### Exemplo mínimo (para testar):
+### Exemplo rápido (teste de 1 minuto):
 
 ```bash
 gnhf \
@@ -83,145 +70,112 @@ gnhf \
 
 ---
 
-## 🎛️ Todas as Flags
+## 🎛️ As Minhas Flags
 
-| Flag | O que faz | Exemplo |
-|------|-----------|---------|
-| `--agent <agente>` | Qual agente usar | `--agent claude` |
-| `--max-iterations <N>` | Número máximo de voltas | `--max-iterations 5` |
-| `--max-tokens <N>` | Tokens máximos gastos | `--max-tokens 500000` |
-| `--stop-when "<condição>"` | Condição para parar (**a mais importante**) | `--stop-when "todos os testes passam"` |
-| `--prevent-sleep <on/off>` | Impede o PC de adormecer | `--prevent-sleep on` |
-| `--worktree` | Trabalha numa cópia isolada da pasta | `--worktree` |
-| `--current-branch` | Trabalha na branch atual (⚠️ cuidado) | `--current-branch` |
-| `--push` | Push automático após cada iteração | `--push` |
-| `--meteor-frequency <0-5>` | Intensidade das intervenções (default: 3) | `--meteor-frequency 3` |
+| Flag | Para que serve | O que eu uso |
+|------|----------------|--------------|
+| `--agent claude` | Usar o Claude Code | Sempre |
+| `--max-iterations N` | Máximo de voltas (segurança) | 5 (almoço) / 20 (dormir) |
+| `--stop-when "..."` | Condição para parar — **a mais importante** | Algo verificável |
+| `--prevent-sleep on` | Impede o PC de adormecer | Sempre |
+| `--worktree` | Trabalha numa sandbox isolada | Quando quero extra segurança |
+| `--push` | Push automático a cada iteração | Quando quero seguir do telemóvel |
 
 ---
 
-## 🍝 Durante o Almoço (30-60 min)
+## 🍝 Almoço (30-60 min)
 
-Tarefa focada e bem definida:
+Tarefa pequena, bem definida, 5 iterações no máximo:
 
 ```bash
+git status --short && git branch --show-current
+
 gnhf \
   --agent claude \
   --max-iterations 5 \
-  --stop-when "os testes passam com 'npm test' e não há erros de lint" \
+  --stop-when "os testes passam e não há erros de lint" \
   --prevent-sleep on \
-  "Corrige os bugs que encontrares nos testes.
-   Não mexas em ficheiros não relacionados.
-   Depois de cada correção, corre os testes.
-   Preserva o código existente."
+  "Corrige os bugs que encontras nos testes.
+   Preserva o código existente. Não faças refactors não relacionados.
+   Corre os testes depois de cada correção."
 ```
 
 ---
 
-## 🌙 Antes de Dormir (8 horas)
+## 🌙 Dormir (8 horas)
 
-Feature grande ou tarefa complexa:
+Feature grande, 20 iterações, sem pressa:
 
 ```bash
+git status --short && git branch --show-current
+
 gnhf \
   --agent claude \
   --max-iterations 20 \
-  --stop-when "a feature está completa, os testes passam, o lint está limpo,
-               e não foram alterados ficheiros não relacionados" \
+  --stop-when "a feature está completa, os testes passam, o lint limpo,
+               e zero ficheiros não relacionados alterados" \
   --prevent-sleep on \
-  "Implementa a feature de exportação PDF.
-   Usa a biblioteca jsPDF. Inclui cabeçalho, rodapé e tabelas formatadas.
-   Trabalha em slices pequenas. Depois de cada slice, corre lint e testes.
-   Preserva todo o código existente."
+  "Implementa a feature X.
+   Trabalha em slices pequenas e faz um commit por cada slice.
+   Depois de cada slice, corre lint e testes.
+   Preserva o código existente. Não faças refactors não relacionados."
 ```
 
 ---
 
-## ☀️ De Manhã: Analisar o Resultado
+## ☀️ Manhã: Analisar o Resultado
 
 ```bash
-# Ver o que foi feito
+# 1. Que commits é que ele fez?
 git log --oneline --max-count=20
 
-# Ver que ficheiros mudaram
-git diff --stat main..gnhf/...
+# 2. Que ficheiros mudou? (substitui gnhf/... pelo nome real da branch)
+git diff --stat master..gnhf/...
 
-# Ver as mudanças exatas
-git diff main..gnhf/...
+# 3. Ver as mudanças exatas
+git diff master..gnhf/...
 
-# Ler o diário de bordo do GNHF
+# 4. Ler o diário de bordo que o GNHF escreveu
 cat .gnhf/runs/*/notes.md
 
-# Ver se o GNHF ainda está a correr
+# 5. Ainda está a correr?
 pgrep -fl 'gnhf|claude'
 ```
 
-### Se gostaste do trabalho:
+### Se gostei do trabalho ✅
 
 ```bash
-git checkout main             # Volta ao teu caderno original
-git merge gnhf/...            # Cola o trabalho do GNHF
-git push                      # Envia para o GitHub
+git checkout master            # Volto ao meu caderno original
+git merge gnhf/...             # Colo o trabalho do GNHF no master
+git push origin master         # Envio para o GitHub
 ```
 
-### Se não gostaste:
+### Se NÃO gostei ❌
 
 ```bash
-git branch -D gnhf/...        # Apaga a fotocópia
-# O teu caderno original fica como estava. Simples.
+git checkout master            # Volto ao meu caderno original
+git branch -D gnhf/...         # Apago a branch do GNHF
+# O meu master está exatamente como estava. Zero danos.
 ```
-
----
-
-## ⚠️ Nunca te esqueças
-
-```
-┌─────────────────────────────────────────────────┐
-│           ☑️ CHECKLIST ANTES DE LANÇAR            │
-│                                                   │
-│  ☐ git status --short  (está tudo limpo?)         │
-│  ☐ git branch --show-current (branch certa?)      │
-│  ☐ Tenho um --stop-when claro e verificável       │
-│  ☐ O prompt descreve bem o objetivo               │
-│  ☐ --max-iterations está definido (segurança)     │
-└─────────────────────────────────────────────────┘
-```
-
-- **Nunca uses `--current-branch`** a menos que saibas exatamente o que estás a fazer.
-- **O `--stop-when` é a peça mais importante.** Sê específico: "os testes passam" é melhor que "está bom".
-- **O GNHF é um multiplicador, não um substituto.** Tu continuas a ser o revisor final.
-
----
-
-## 📊 Merge vs Push (sem jargão)
-
-| Operação | O que faz | Metáfora |
-|----------|-----------|----------|
-| **Merge** | Junta o trabalho do GNHF ao teu projeto | 📄 → 📒 Passar as anotações da fotocópia para o caderno |
-| **Push** | Envia o projeto para o GitHub | 📒 → ☁️ Tirar foto do caderno e pôr online |
-
-**A ordem é sempre: merge primeiro, push depois.**
 
 ---
 
 ## 🗑️ Limpeza
 
-O GNHF cria ficheiros de log em `.gnhf/runs/`. Podes apagar esta pasta quando quiseres — são só registos.
-
 ```bash
+# Apagar logs antigos do GNHF
 rm -rf .gnhf/runs/
-```
 
-Branches `gnhf/...` que já não precisas:
-
-```bash
+# Apagar branches gnhf/... que já não preciso
+git branch | grep gnhf
 git branch -D gnhf/...
 ```
 
 ---
 
-## 🔧 Configuração (DeepSeek)
+## 🔧 A Minha Config do DeepSeek
 
-Para usar o GNHF com DeepSeek em vez de Anthropic (muito mais barato), cria o ficheiro `~/.gnhf/config.yml`:
+Ficheiro `~/.gnhf/config.yml`:
 
 ```yaml
 agent: claude
@@ -229,11 +183,32 @@ agent: claude
 agentPathOverride:
   claude: /home/pedro/.local/bin/claude-deepseek
 
+acpRegistryOverrides:
+  claude: /home/pedro/.local/bin/claude-deepseek-acp
+
 preventSleep: true
 ```
 
-O wrapper `claude-deepseek` redireciona o tráfego para um proxy DeepSeek local.
-Ver detalhes em [10X](https://github.com/Pedro2004-Leite/10X).
+O proxy DeepSeek corre como serviço systemd (porta 3210).
+Verificar se está vivo: `systemctl --user status deepseek-proxy.service`
+
+Wrapper local: `~/.local/bin/claude-deepseek`
+Wrapper ACP: `~/.local/bin/claude-deepseek-acp`
+
+---
+
+## ☑️ A Minha Checklist (decorei isto)
+
+```
+┌──────────────────────────────────────────┐
+│  ☐ git status --short  (limpo?)          │
+│  ☐ git branch --show-current (master?)   │
+│  ☐ stop-when claro e verificável         │
+│  ☐ prompt específico, não vago           │
+│  ☐ max-iterations definido               │
+│  ☐ deepseek-proxy.service está a correr? │
+└──────────────────────────────────────────┘
+```
 
 ---
 
@@ -242,15 +217,3 @@ Ver detalhes em [10X](https://github.com/Pedro2004-Leite/10X).
 ```bash
 npm install -g gnhf
 ```
-
-Requisitos:
-- Node.js 18+
-- Git
-- Um agente de código instalado (Claude Code, Codex, Copilot, etc.)
-
----
-
-## 📚 Créditos
-
-GNHF é um projeto open-source de [kunchenguid](https://github.com/kunchenguid).
-Este guia foi escrito para ser a referência rápida de bolso.
